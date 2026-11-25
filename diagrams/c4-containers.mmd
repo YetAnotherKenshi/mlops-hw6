@@ -1,0 +1,64 @@
+---
+title: "C4 · Контейнеры — Фототур Airbnb"
+config:
+  theme: base
+  htmlLabels: false
+  markdownAutoWrap: false
+  themeCSS: |
+    text { font-family: Arial, sans-serif !important; }
+    .flowchartTitleText { font-size: 22px; font-weight: 700; fill: #193754; }
+    .edgeLabel rect { opacity: 1 !important; fill: #FFFFFF !important; }
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: '16px'
+    lineColor: '#49647D'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    nodeSpacing: 45
+    rankSpacing: 66
+---
+flowchart TB
+    host["`**Хозяин объявления**
+[Человек]`"]:::person
+
+    subgraph tour["Фототур Airbnb · граница системы"]
+        editor["`**Редактор фототура**
+[Веб-приложение · React/TypeScript]
+Показывает раздел и даёт перенести фото`"]:::inside
+        service["`**Сервис фототура**
+[Сервис · Python/FastAPI]
+Применяет правило размещения`"]:::inside
+        ml["`**ML-сервис классификации**
+[Сервис · Python/ONNX Runtime]
+Определяет тип комнаты по снимку`"]:::ml
+        db[("`**База фототура**
+[База данных · PostgreSQL]
+Комнаты, размещения, ML-исходы и правки`")]:::inside
+        train["`**Задание обучения**
+[Пакетное задание · Airflow/PyTorch]
+Обучает, калибрует и проверяет классификатор`"]:::inside
+        registry[("`**Реестр моделей**
+[Объектное хранилище · S3 API]
+Пакеты моделей и указатель production`")]:::inside
+    end
+
+    media["`**Медиатека объявлений Airbnb**
+[Внешняя система]
+Выдаёт снимки по photo_id`"]:::external
+
+    host -->|Добавляет фото и переносит его<br/>В ответ видит текущий раздел| editor
+    editor -->|HTTPS · снимок или пара photo_id и room_id<br/>В ответ фото и раздел| service
+    service -->|HTTPS · сохраняет снимок<br/>В ответ photo_id| media
+    service -->|HTTPS · запрашивает по photo_id<br/>В ответ тип, p и версия или ошибка| ml
+    service -->|SQL · читает комнаты<br/>Пишет размещение, ML-исход и правки| db
+    ml -->|HTTPS · получает снимок для признаков| media
+    ml -->|S3 API · читает production<br/>и скачивает пакет версии| registry
+    train -->|SQL · читает photo_id и исправленный тип| db
+    train -->|HTTPS · получает снимки для выборки| media
+    train -->|S3 API · публикует проверенный пакет<br/>и переводит production| registry
+
+    classDef person fill:#193754,stroke:#193754,color:#FFFFFF,stroke-width:2px
+    classDef inside fill:#EAF4FC,stroke:#3978A4,color:#182B40,stroke-width:1.5px
+    classDef ml fill:#145A91,stroke:#0C4B7D,color:#FFFFFF,stroke-width:2px
+    classDef external fill:#EEF2F5,stroke:#60788D,color:#182B40,stroke-width:1.5px
+    style tour fill:#F7FAFD,stroke:#7391AB,stroke-width:1.5px,stroke-dasharray:6 4,color:#193754

@@ -1,0 +1,50 @@
+---
+title: "C4 · Компоненты — ML-сервис классификации"
+config:
+  theme: base
+  htmlLabels: false
+  markdownAutoWrap: false
+  themeCSS: |
+    text { font-family: Arial, sans-serif !important; }
+    .flowchartTitleText { font-size: 22px; font-weight: 700; fill: #193754; }
+    .edgeLabel rect { opacity: 1 !important; fill: #FFFFFF !important; }
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: '16px'
+    lineColor: '#49647D'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    nodeSpacing: 56
+    rankSpacing: 76
+---
+flowchart TB
+    subgraph ml["ML-сервис классификации · Python/ONNX Runtime"]
+        api["`**API классификации**
+[Компонент · FastAPI]
+Принимает photo_id от Сервиса фототура
+Возвращает тип, p и версию или ошибку`"]:::component
+        version["`**Загрузчик версии**
+[Компонент · Python + S3 API]
+Читает production из Реестра моделей
+и держит готовый пакет в памяти`"]:::component
+        prep["`**Подготовка входа**
+[Компонент · Pillow/NumPy]
+Читает снимок из Медиатеки объявлений Airbnb
+Изменяет размер и нормализует RGB`"]:::component
+        infer["`**Вычислитель модели**
+[Компонент · ONNX Runtime]
+Выполняет прямой проход ViT`"]:::focus
+        score["`**Калибровка ответа**
+[Компонент · NumPy]
+Считает скорректированные вероятности
+и выбирает тип с максимальным p`"]:::component
+    end
+
+    api -->|Запрашивает активный пакет версии| version
+    api -->|Передаёт photo_id и параметры входа<br/>В ответ RGB-тензор| prep
+    api -->|Передаёт тензор и сессию ONNX<br/>В ответ логиты классов| infer
+    api -->|Передаёт логиты, температуру и карту типов<br/>В ответ тип и p| score
+
+    classDef component fill:#EAF4FC,stroke:#3978A4,color:#182B40,stroke-width:1.5px
+    classDef focus fill:#145A91,stroke:#0C4B7D,color:#FFFFFF,stroke-width:2px
+    style ml fill:#F7FAFD,stroke:#7391AB,stroke-width:1.5px,stroke-dasharray:6 4,color:#193754

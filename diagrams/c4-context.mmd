@@ -1,0 +1,39 @@
+---
+title: "C4 · Контекст — добавление фото в фототур Airbnb"
+config:
+  theme: base
+  htmlLabels: false
+  markdownAutoWrap: false
+  themeCSS: |
+    text { font-family: Arial, sans-serif !important; }
+    .flowchartTitleText { font-size: 22px; font-weight: 700; fill: #193754; }
+    .edgeLabel rect { opacity: 1 !important; fill: #FFFFFF !important; }
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: '16px'
+    lineColor: '#49647D'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    nodeSpacing: 58
+    rankSpacing: 96
+---
+flowchart LR
+    host["`**Хозяин объявления**
+[Человек]
+Редактирует существующий фототур`"]:::person
+    tour["`**Фототур Airbnb**
+[Система в фокусе]
+Размещает новое фото в комнате
+или в разделе «Другие фото»`"]:::focus
+    media["`**Медиатека объявлений Airbnb**
+[Внешняя система]
+Хранит фотографии объявления`"]:::external
+
+    host -->|Загружает фото или указывает комнату| tour
+    tour -->|Показывает фото и его текущий раздел| host
+    tour -->|Передаёт новый снимок на хранение| media
+    media -->|Возвращает photo_id и выдаёт снимок по нему| tour
+
+    classDef person fill:#193754,stroke:#193754,color:#FFFFFF,stroke-width:2px
+    classDef focus fill:#145A91,stroke:#0C4B7D,color:#FFFFFF,stroke-width:2px
+    classDef external fill:#EEF2F5,stroke:#60788D,color:#182B40,stroke-width:1.5px

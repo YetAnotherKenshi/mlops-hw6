@@ -1,0 +1,475 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_PhotoTour" targetNamespace="urn:mlops-hw6:airbnb-photo-tour" name="Airbnb · Добавление одного фото в существующий фототур">
+  <bpmn:message id="Message_Upload" name="Новое фото" />
+  <bpmn:message id="Message_Placed" name="Фото и текущий раздел" />
+  <bpmn:message id="Message_Move" name="Выбранная комната" />
+  <bpmn:message id="Message_Moved" name="Фото и новый раздел" />
+  <bpmn:error id="Error_Unavailable" name="ML недоступен" errorCode="ML_UNAVAILABLE" />
+  <bpmn:dataStore id="Store_PhotoTour" name="База фототура" />
+  <bpmn:collaboration id="Collaboration_PhotoTour" name="Airbnb · Добавление одного фото в существующий фототур">
+    <bpmn:participant id="Pool_Host" name="Хозяин объявления" processRef="Process_Host" />
+    <bpmn:participant id="Pool_Tour" name="Фототур Airbnb" processRef="Process_Tour" />
+    <bpmn:messageFlow id="MsgFlow_Upload" name="Новое фото" sourceRef="Host_Upload" targetRef="Tour_Start" />
+    <bpmn:messageFlow id="MsgFlow_Placed" name="Фото и раздел" sourceRef="Tour_Show" targetRef="Host_Placed" />
+    <bpmn:messageFlow id="MsgFlow_Move" name="Выбранная комната" sourceRef="Host_Move" targetRef="Tour_MoveStart" />
+    <bpmn:messageFlow id="MsgFlow_Moved" name="Фото и новый раздел" sourceRef="Tour_ShowMove" targetRef="Host_Moved" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Host" name="Добавить фото и проверить размещение" isExecutable="false">
+    <bpmn:startEvent id="Host_Start" name="Решено добавить фото">
+      <bpmn:outgoing>Seq_Start_Host_Upload</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Host_Upload" name="Добавить фото">
+      <bpmn:incoming>Seq_Start_Host_Upload</bpmn:incoming>
+      <bpmn:outgoing>Seq_Upload_Host_Placed</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="Host_Placed" name="Размещение показано">
+      <bpmn:incoming>Seq_Upload_Host_Placed</bpmn:incoming>
+      <bpmn:outgoing>Seq_Placed_Host_Decide</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Catch_Placed" messageRef="Message_Placed" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Host_Decide" name="Переместить фото?" default="Seq_Host_Keep">
+      <bpmn:incoming>Seq_Placed_Host_Decide</bpmn:incoming>
+      <bpmn:outgoing>Seq_Decide_Host_Move</bpmn:outgoing>
+      <bpmn:outgoing>Seq_Host_Keep</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Host_Move" name="Выбрать комнату и сохранить перенос">
+      <bpmn:incoming>Seq_Decide_Host_Move</bpmn:incoming>
+      <bpmn:outgoing>Seq_Move_Host_Moved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="Host_Moved" name="Перенос показан">
+      <bpmn:incoming>Seq_Move_Host_Moved</bpmn:incoming>
+      <bpmn:outgoing>Seq_Moved_Host_Done</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Catch_Moved" messageRef="Message_Moved" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="Host_Done" name="Фото перемещено">
+      <bpmn:incoming>Seq_Moved_Host_Done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Host_Keep" name="Фото оставлено в разделе">
+      <bpmn:incoming>Seq_Host_Keep</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Seq_Start_Host_Upload" sourceRef="Host_Start" targetRef="Host_Upload" />
+    <bpmn:sequenceFlow id="Seq_Upload_Host_Placed" sourceRef="Host_Upload" targetRef="Host_Placed" />
+    <bpmn:sequenceFlow id="Seq_Placed_Host_Decide" sourceRef="Host_Placed" targetRef="Host_Decide" />
+    <bpmn:sequenceFlow id="Seq_Decide_Host_Move" sourceRef="Host_Decide" targetRef="Host_Move" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">hostMovesPhoto</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Seq_Host_Keep" sourceRef="Host_Decide" targetRef="Host_Keep" name="Нет" />
+    <bpmn:sequenceFlow id="Seq_Move_Host_Moved" sourceRef="Host_Move" targetRef="Host_Moved" />
+    <bpmn:sequenceFlow id="Seq_Moved_Host_Done" sourceRef="Host_Moved" targetRef="Host_Done" />
+  </bpmn:process>
+  <bpmn:process id="Process_Tour" name="Разместить фото в фототуре" isExecutable="false">
+    <bpmn:laneSet id="Lanes_Tour">
+      <bpmn:lane id="Lane_Business" name="Сервис фототура и редактор">
+        <bpmn:flowNodeRef>Tour_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_SaveImage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_Decide</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_AssignRoom</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_FallbackJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_AssignOther</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_Save</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_Show</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_End</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_MoveStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_SaveMove</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_ShowMove</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_MoveEnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_ML" name="ML-сервис классификации">
+        <bpmn:flowNodeRef>Tour_Classify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Tour_MLFail</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Tour_Start" name="Получено новое фото">
+      <bpmn:outgoing>Seq_Start_Tour_SaveImage</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Catch_Upload" messageRef="Message_Upload" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Tour_SaveImage" name="Сохранить фото в медиатеке">
+      <bpmn:incoming>Seq_Start_Tour_SaveImage</bpmn:incoming>
+      <bpmn:outgoing>Seq_SaveImage_Tour_Classify</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Tour_Classify" name="Оценить тип комнаты" implementation="ML-сервис классификации">
+      <bpmn:incoming>Seq_SaveImage_Tour_Classify</bpmn:incoming>
+      <bpmn:outgoing>Seq_Classify_Tour_Decide</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Tour_MLFail" name="Сбой или тайм-аут ML" attachedToRef="Tour_Classify" cancelActivity="true">
+      <bpmn:outgoing>Seq_MLFail_Tour_FallbackJoin</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="Catch_MLError" errorRef="Error_Unavailable" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Tour_Decide" name="Назначить автоматически?" default="Seq_Tour_Fallback">
+      <bpmn:incoming>Seq_Classify_Tour_Decide</bpmn:incoming>
+      <bpmn:outgoing>Seq_Decide_Tour_AssignRoom</bpmn:outgoing>
+      <bpmn:outgoing>Seq_Tour_Fallback</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Tour_AssignRoom" name="Назначить найденную комнату">
+      <bpmn:incoming>Seq_Decide_Tour_AssignRoom</bpmn:incoming>
+      <bpmn:outgoing>Seq_AssignRoom_Tour_Join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Tour_FallbackJoin">
+      <bpmn:incoming>Seq_Tour_Fallback</bpmn:incoming>
+      <bpmn:incoming>Seq_MLFail_Tour_FallbackJoin</bpmn:incoming>
+      <bpmn:outgoing>Seq_FallbackJoin_Tour_AssignOther</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Tour_AssignOther" name="Поместить в «Другие фото»">
+      <bpmn:incoming>Seq_FallbackJoin_Tour_AssignOther</bpmn:incoming>
+      <bpmn:outgoing>Seq_AssignOther_Tour_Join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Tour_Join">
+      <bpmn:incoming>Seq_AssignOther_Tour_Join</bpmn:incoming>
+      <bpmn:incoming>Seq_AssignRoom_Tour_Join</bpmn:incoming>
+      <bpmn:outgoing>Seq_Join_Tour_Save</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Tour_Save" name="Сохранить раздел и исход ML">
+      <bpmn:incoming>Seq_Join_Tour_Save</bpmn:incoming>
+      <bpmn:outgoing>Seq_Save_Tour_Show</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_Tour_Save">
+        <bpmn:targetRef>Data_Tour</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Tour_Show" name="Показать размещение" messageRef="Message_Placed">
+      <bpmn:incoming>Seq_Save_Tour_Show</bpmn:incoming>
+      <bpmn:outgoing>Seq_Show_Tour_End</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Tour_End" name="Фото доступно в фототуре">
+      <bpmn:incoming>Seq_Show_Tour_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="Tour_MoveStart" name="Получен перенос">
+      <bpmn:outgoing>Seq_MoveStart_Tour_SaveMove</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Catch_Move" messageRef="Message_Move" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Tour_SaveMove" name="Сохранить перенос и метку типа">
+      <bpmn:incoming>Seq_MoveStart_Tour_SaveMove</bpmn:incoming>
+      <bpmn:outgoing>Seq_SaveMove_Tour_ShowMove</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_Tour_SaveMove">
+        <bpmn:targetRef>Data_Tour</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Tour_ShowMove" name="Показать новый раздел" messageRef="Message_Moved">
+      <bpmn:incoming>Seq_SaveMove_Tour_ShowMove</bpmn:incoming>
+      <bpmn:outgoing>Seq_ShowMove_Tour_MoveEnd</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Tour_MoveEnd" name="Перенос сохранён">
+      <bpmn:incoming>Seq_ShowMove_Tour_MoveEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Seq_Start_Tour_SaveImage" sourceRef="Tour_Start" targetRef="Tour_SaveImage" />
+    <bpmn:sequenceFlow id="Seq_SaveImage_Tour_Classify" sourceRef="Tour_SaveImage" targetRef="Tour_Classify" />
+    <bpmn:sequenceFlow id="Seq_Classify_Tour_Decide" sourceRef="Tour_Classify" targetRef="Tour_Decide" />
+    <bpmn:sequenceFlow id="Seq_Decide_Tour_AssignRoom" sourceRef="Tour_Decide" targetRef="Tour_AssignRoom" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">p &gt;= 0.85 and matchingRooms == 1</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Seq_Tour_Fallback" sourceRef="Tour_Decide" targetRef="Tour_FallbackJoin" name="Нет" />
+    <bpmn:sequenceFlow id="Seq_MLFail_Tour_FallbackJoin" sourceRef="Tour_MLFail" targetRef="Tour_FallbackJoin" />
+    <bpmn:sequenceFlow id="Seq_FallbackJoin_Tour_AssignOther" sourceRef="Tour_FallbackJoin" targetRef="Tour_AssignOther" />
+    <bpmn:sequenceFlow id="Seq_AssignOther_Tour_Join" sourceRef="Tour_AssignOther" targetRef="Tour_Join" />
+    <bpmn:sequenceFlow id="Seq_AssignRoom_Tour_Join" sourceRef="Tour_AssignRoom" targetRef="Tour_Join" />
+    <bpmn:sequenceFlow id="Seq_Join_Tour_Save" sourceRef="Tour_Join" targetRef="Tour_Save" />
+    <bpmn:sequenceFlow id="Seq_Save_Tour_Show" sourceRef="Tour_Save" targetRef="Tour_Show" />
+    <bpmn:sequenceFlow id="Seq_Show_Tour_End" sourceRef="Tour_Show" targetRef="Tour_End" />
+    <bpmn:sequenceFlow id="Seq_MoveStart_Tour_SaveMove" sourceRef="Tour_MoveStart" targetRef="Tour_SaveMove" />
+    <bpmn:sequenceFlow id="Seq_SaveMove_Tour_ShowMove" sourceRef="Tour_SaveMove" targetRef="Tour_ShowMove" />
+    <bpmn:sequenceFlow id="Seq_ShowMove_Tour_MoveEnd" sourceRef="Tour_ShowMove" targetRef="Tour_MoveEnd" />
+    <bpmn:dataStoreReference id="Data_Tour" name="База фототура" dataStoreRef="Store_PhotoTour" />
+    <bpmn:textAnnotation id="Note_Policy">
+      <bpmn:text>Автоназначение при p ≥ 0,85 и ровно одной комнате этого типа</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Note_Feedback">
+      <bpmn:text>Задание обучения читает ручные метки при сборке выборки</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_Policy" sourceRef="Tour_Decide" targetRef="Note_Policy" associationDirection="None" />
+    <bpmn:association id="Assoc_Feedback" sourceRef="Data_Tour" targetRef="Note_Feedback" associationDirection="None" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_PhotoTour" name="Airbnb · Добавление одного фото в существующий фототур">
+    <bpmndi:BPMNPlane id="Plane_PhotoTour" bpmnElement="Collaboration_PhotoTour">
+      <bpmndi:BPMNShape id="Shape_Pool_Host" bpmnElement="Pool_Host" isHorizontal="true">
+        <dc:Bounds x="40" y="84" width="1905" height="184" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Pool_Tour" bpmnElement="Pool_Tour" isHorizontal="true">
+        <dc:Bounds x="40" y="330" width="1905" height="450" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Business" bpmnElement="Lane_Business" isHorizontal="true">
+        <dc:Bounds x="70" y="330" width="1875" height="324" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_ML" bpmnElement="Lane_ML" isHorizontal="true">
+        <dc:Bounds x="70" y="654" width="1875" height="126" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Start" bpmnElement="Host_Start">
+        <dc:Bounds x="102" y="133" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="73" y="174" width="94" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Upload" bpmnElement="Host_Upload">
+        <dc:Bounds x="185" y="114" width="140" height="74" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Placed" bpmnElement="Host_Placed">
+        <dc:Bounds x="1244" y="133" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1216" y="174" width="92" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Decide" bpmnElement="Host_Decide" isMarkerVisible="true">
+        <dc:Bounds x="1315" y="126" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1290" y="100" width="101" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Move" bpmnElement="Host_Move">
+        <dc:Bounds x="1410" y="114" width="156" height="74" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Moved" bpmnElement="Host_Moved">
+        <dc:Bounds x="1762" y="133" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1733" y="174" width="94" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Done" bpmnElement="Host_Done">
+        <dc:Bounds x="1872" y="133" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1848" y="174" width="84" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Host_Keep" bpmnElement="Host_Keep">
+        <dc:Bounds x="1437" y="209" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1480" y="212" width="113" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_Start" bpmnElement="Tour_Start">
+        <dc:Bounds x="237" y="393" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="210" y="435" width="90" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_SaveImage" bpmnElement="Tour_SaveImage">
+        <dc:Bounds x="315" y="377" width="145" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_Classify" bpmnElement="Tour_Classify" color:background-color="#DFEEFC" color:border-color="#155989">
+        <dc:Bounds x="520" y="678" width="162" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_MLFail" bpmnElement="Tour_MLFail" color:background-color="#FFF7ED" color:border-color="#99501D">
+        <dc:Bounds x="664" y="694" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="706" y="722" width="104" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_Decide" bpmnElement="Tour_Decide" isMarkerVisible="true">
+        <dc:Bounds x="720" y="386" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="670" y="345" width="150" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_AssignRoom" bpmnElement="Tour_AssignRoom">
+        <dc:Bounds x="820" y="377" width="145" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_FallbackJoin" bpmnElement="Tour_FallbackJoin" isMarkerVisible="true">
+        <dc:Bounds x="790" y="530" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_AssignOther" bpmnElement="Tour_AssignOther" color:background-color="#FFF7ED" color:border-color="#99501D">
+        <dc:Bounds x="870" y="521" width="126" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_Join" bpmnElement="Tour_Join" isMarkerVisible="true">
+        <dc:Bounds x="1000" y="386" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_Save" bpmnElement="Tour_Save">
+        <dc:Bounds x="1072" y="377" width="112" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_Show" bpmnElement="Tour_Show">
+        <dc:Bounds x="1198" y="377" width="128" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_End" bpmnElement="Tour_End">
+        <dc:Bounds x="1372" y="393" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1343" y="435" width="94" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_MoveStart" bpmnElement="Tour_MoveStart">
+        <dc:Bounds x="1470" y="537" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1449" y="578" width="78" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_SaveMove" bpmnElement="Tour_SaveMove" color:background-color="#E7F3EC" color:border-color="#286444">
+        <dc:Bounds x="1530" y="521" width="151" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_ShowMove" bpmnElement="Tour_ShowMove">
+        <dc:Bounds x="1716" y="521" width="128" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Tour_MoveEnd" bpmnElement="Tour_MoveEnd">
+        <dc:Bounds x="1872" y="537" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1854" y="582" width="73" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Data_Tour" bpmnElement="Data_Tour">
+        <dc:Bounds x="1230" y="522" width="60" height="54" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1212" y="578" width="94" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Policy" bpmnElement="Note_Policy">
+        <dc:Bounds x="788" y="461" width="236" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Note_Feedback" bpmnElement="Note_Feedback">
+        <dc:Bounds x="1331" y="601" width="230" height="47" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Seq_Start_Host_Upload" bpmnElement="Seq_Start_Host_Upload">
+        <di:waypoint x="138" y="151" />
+        <di:waypoint x="185" y="151" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Upload_Host_Placed" bpmnElement="Seq_Upload_Host_Placed">
+        <di:waypoint x="325" y="151" />
+        <di:waypoint x="1244" y="151" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Placed_Host_Decide" bpmnElement="Seq_Placed_Host_Decide">
+        <di:waypoint x="1280" y="151" />
+        <di:waypoint x="1315" y="151" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Decide_Host_Move" bpmnElement="Seq_Decide_Host_Move">
+        <di:waypoint x="1365" y="151" />
+        <di:waypoint x="1410" y="151" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1377" y="126" width="18" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Host_Keep" bpmnElement="Seq_Host_Keep">
+        <di:waypoint x="1340" y="176" />
+        <di:waypoint x="1340" y="227" />
+        <di:waypoint x="1437" y="227" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1371" y="205" width="26" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Move_Host_Moved" bpmnElement="Seq_Move_Host_Moved">
+        <di:waypoint x="1566" y="151" />
+        <di:waypoint x="1762" y="151" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Moved_Host_Done" bpmnElement="Seq_Moved_Host_Done">
+        <di:waypoint x="1798" y="151" />
+        <di:waypoint x="1872" y="151" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Start_Tour_SaveImage" bpmnElement="Seq_Start_Tour_SaveImage">
+        <di:waypoint x="273" y="411" />
+        <di:waypoint x="315" y="411" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_SaveImage_Tour_Classify" bpmnElement="Seq_SaveImage_Tour_Classify">
+        <di:waypoint x="460" y="411" />
+        <di:waypoint x="488" y="411" />
+        <di:waypoint x="488" y="712" />
+        <di:waypoint x="520" y="712" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Classify_Tour_Decide" bpmnElement="Seq_Classify_Tour_Decide">
+        <di:waypoint x="595" y="678" />
+        <di:waypoint x="595" y="411" />
+        <di:waypoint x="720" y="411" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Decide_Tour_AssignRoom" bpmnElement="Seq_Decide_Tour_AssignRoom">
+        <di:waypoint x="770" y="411" />
+        <di:waypoint x="820" y="411" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="785" y="386" width="20" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Tour_Fallback" bpmnElement="Seq_Tour_Fallback">
+        <di:waypoint x="745" y="436" />
+        <di:waypoint x="745" y="555" />
+        <di:waypoint x="790" y="555" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="752" y="475" width="28" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_MLFail_Tour_FallbackJoin" bpmnElement="Seq_MLFail_Tour_FallbackJoin">
+        <di:waypoint x="700" y="712" />
+        <di:waypoint x="815" y="712" />
+        <di:waypoint x="815" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_FallbackJoin_Tour_AssignOther" bpmnElement="Seq_FallbackJoin_Tour_AssignOther">
+        <di:waypoint x="840" y="555" />
+        <di:waypoint x="870" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_AssignOther_Tour_Join" bpmnElement="Seq_AssignOther_Tour_Join">
+        <di:waypoint x="996" y="555" />
+        <di:waypoint x="1025" y="555" />
+        <di:waypoint x="1025" y="436" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_AssignRoom_Tour_Join" bpmnElement="Seq_AssignRoom_Tour_Join">
+        <di:waypoint x="965" y="411" />
+        <di:waypoint x="1000" y="411" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Join_Tour_Save" bpmnElement="Seq_Join_Tour_Save">
+        <di:waypoint x="1050" y="411" />
+        <di:waypoint x="1072" y="411" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Save_Tour_Show" bpmnElement="Seq_Save_Tour_Show">
+        <di:waypoint x="1184" y="411" />
+        <di:waypoint x="1198" y="411" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_Show_Tour_End" bpmnElement="Seq_Show_Tour_End">
+        <di:waypoint x="1326" y="411" />
+        <di:waypoint x="1372" y="411" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_MoveStart_Tour_SaveMove" bpmnElement="Seq_MoveStart_Tour_SaveMove">
+        <di:waypoint x="1506" y="555" />
+        <di:waypoint x="1530" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_SaveMove_Tour_ShowMove" bpmnElement="Seq_SaveMove_Tour_ShowMove">
+        <di:waypoint x="1681" y="555" />
+        <di:waypoint x="1716" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Seq_ShowMove_Tour_MoveEnd" bpmnElement="Seq_ShowMove_Tour_MoveEnd">
+        <di:waypoint x="1844" y="555" />
+        <di:waypoint x="1872" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MsgFlow_Upload" bpmnElement="MsgFlow_Upload">
+        <di:waypoint x="255" y="188" />
+        <di:waypoint x="255" y="393" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="262" y="278" width="85" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MsgFlow_Placed" bpmnElement="MsgFlow_Placed">
+        <di:waypoint x="1262" y="377" />
+        <di:waypoint x="1262" y="169" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1269" y="278" width="101" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MsgFlow_Move" bpmnElement="MsgFlow_Move">
+        <di:waypoint x="1488" y="188" />
+        <di:waypoint x="1488" y="537" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1496" y="278" width="142" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MsgFlow_Moved" bpmnElement="MsgFlow_Moved">
+        <di:waypoint x="1780" y="521" />
+        <di:waypoint x="1780" y="169" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1787" y="278" width="149" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_DataOut_Tour_Save" bpmnElement="DataOut_Tour_Save">
+        <di:waypoint x="1128" y="445" />
+        <di:waypoint x="1128" y="550" />
+        <di:waypoint x="1230" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_DataOut_Tour_SaveMove" bpmnElement="DataOut_Tour_SaveMove">
+        <di:waypoint x="1605" y="589" />
+        <di:waypoint x="1605" y="647" />
+        <di:waypoint x="1215" y="647" />
+        <di:waypoint x="1215" y="567" />
+        <di:waypoint x="1230" y="567" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Assoc_Policy" bpmnElement="Assoc_Policy">
+        <di:waypoint x="757" y="423" />
+        <di:waypoint x="780" y="457" />
+        <di:waypoint x="788" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Assoc_Feedback" bpmnElement="Assoc_Feedback">
+        <di:waypoint x="1289" y="560" />
+        <di:waypoint x="1315" y="560" />
+        <di:waypoint x="1315" y="624" />
+        <di:waypoint x="1331" y="624" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
