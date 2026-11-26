@@ -44,14 +44,16 @@
 
 | Схема | Исходник | Изображение | Где открыть исходник |
 | --- | --- | --- | --- |
-| BPMN · Добавление одного фото в существующий фототур | [photo-tour.bpmn](diagrams/photo-tour.bpmn) | [SVG](diagrams/photo-tour.svg) | Camunda Modeler → Open File |
+| BPMN · Добавление одного фото в существующий фототур | [photo-tour.puml](diagrams/photo-tour.puml) | [SVG](diagrams/photo-tour.svg) | [PlantUML с Graphviz](https://plantuml.com/dot) |
 | C4 · System Context | [c4-context.mmd](diagrams/c4-context.mmd) | [SVG](diagrams/c4-context.svg) | [Mermaid Live Editor](https://mermaid.live/) → вставить содержимое файла |
 | C4 · Containers | [c4-containers.mmd](diagrams/c4-containers.mmd) | [SVG](diagrams/c4-containers.svg) | [Mermaid Live Editor](https://mermaid.live/) |
 | C4 · Components | [c4-components.mmd](diagrams/c4-components.mmd) | [SVG](diagrams/c4-components.svg) | [Mermaid Live Editor](https://mermaid.live/) |
 
+С установленными PlantUML и Graphviz изображение BPMN можно собрать из корня репозитория командой `plantuml -tsvg diagrams/photo-tour.puml`.
+
 ### BPMN · Добавление одного фото в существующий фототур
 
-Круги обозначают события, скруглённые прямоугольники — задачи, ромбы с × — исключающие шлюзы. Сплошные стрелки показывают порядок шагов, штриховые стрелки между пулами — сообщения, точечные линии — связи с данными и примечаниями. Синим выделен вызов модели, оранжевым — резервное размещение и событие сбоя, зелёным — сохранение ручной правки.
+Круги обозначают события, скруглённые прямоугольники — задачи, ромбы с × — исключающие шлюзы. Конверт отмечает получение сообщения, молния на границе задачи — прерывающую её ошибку. Сплошные стрелки показывают порядок шагов, штриховые стрелки между пулами — сообщения, точечные линии — связи с данными и примечаниями. Синим выделен вызов модели, оранжевым — резервное размещение и событие сбоя, зелёным — сохранение ручной правки.
 
 ![BPMN добавления фото, резервного размещения и ручного переноса](diagrams/photo-tour.svg)
 

@@ -1,0 +1,130 @@
+@startdot
+digraph PhotoTour {
+  graph [layout=neato, overlap=true, splines=line, outputorder=nodesfirst, bgcolor=white, pad=0.17];
+  node [fontname="Arial", fontsize=13, color="#25384B", fontcolor="#152B3E", fillcolor=white, style=filled, fixedsize=true, penwidth=1.5];
+  edge [fontname="Arial", fontsize=12, color="#344D62", penwidth=1.45, arrowsize=0.7];
+
+  // Пулы и дорожки. Координаты закреплены, чтобы сохранить положение сообщений и события на границе задачи.
+  Title [shape=plain, fixedsize=false, style="", pos="6.0972,10.7222!", label="Airbnb · Добавление одного фото в существующий фототур", fontsize=24, fontname="Arial", fontcolor="#193754"];
+  Pool_Host [shape=box, label="", pos="13.7847,8.9444!", width=26.4583, height=2.5556, fillcolor="#F4F8FB", color="#71869A"];
+  Label_Pool_Host [shape=plain, fixedsize=false, style="", pos="2.0278,10.0278!", label="Хозяин объявления", fontname="Arial", fontsize=13];
+  Pool_Tour [shape=box, label="", pos="13.7847,3.6806!", width=26.4583, height=6.2500, fillcolor="#E8F1F8", color="#71869A"];
+  Label_Pool_Tour [shape=plain, fixedsize=false, style="", pos="1.4549,6.6458!", label="Фототур Airbnb", fontname="Arial", fontsize=13];
+  Lane_Business [shape=box, label="", pos="13.7847,4.4167!", width=26.4583, height=4.2222, fillcolor="#F8FAFC", color="#71869A"];
+  Label_Lane_Business [shape=plain, fixedsize=false, style="", pos="2.2361,6.1806!", label="Сервис фототура и редактор", fontname="Arial", fontsize=13];
+  Lane_ML [shape=box, label="", pos="13.7847,1.4306!", width=26.4583, height=1.7500, fillcolor="#EAF4FC", color="#71869A"];
+  Label_Lane_ML [shape=plain, fixedsize=false, style="", pos="2.2917,2.0972!", label="ML-сервис классификации", fontname="Arial", fontsize=13];
+
+  // Задачи, начальные, промежуточные и конечные события, исключающие шлюзы.
+  Host_Start [pos="1.6667,9.2917!", width=0.5000, height=0.5000, shape=circle, label=""];
+  Label_Host_Start [shape=plain, fixedsize=false, style="", pos="1.6667,8.7778!", label="Решено добавить\nфото", fontsize=12];
+  Host_Upload [pos="3.5417,9.2917!", width=1.9444, height=1.0278, shape=box, style="rounded,filled", label="Добавить фото"];
+  Host_Placed [pos="17.5278,9.2917!", width=0.5000, height=0.5000, shape=circle, peripheries=2, fontsize=19, label="✉"];
+  Label_Host_Placed [shape=plain, fixedsize=false, style="", pos="16.8333,8.7778!", label="Размещение\nпоказано", fontsize=12];
+  Host_Decide [pos="18.6111,9.2917!", width=0.6944, height=0.6944, shape=diamond, fontsize=26, label="×"];
+  Label_Host_Decide [shape=plain, fixedsize=false, style="", pos="18.6181,9.8611!", label="Переместить фото?", fontsize=12];
+  Host_Move [pos="20.6667,9.2917!", width=2.1667, height=1.0278, shape=box, style="rounded,filled", label="Выбрать комнату\nи сохранить перенос"];
+  Host_Moved [pos="24.7222,9.2917!", width=0.5000, height=0.5000, shape=circle, peripheries=2, fontsize=19, label="✉"];
+  Label_Host_Moved [shape=plain, fixedsize=false, style="", pos="24.0833,8.7778!", label="Перенос\nпоказан", fontsize=12];
+  Host_Done [pos="26.2500,9.2917!", width=0.5000, height=0.5000, shape=circle, penwidth=3.7, label=""];
+  Label_Host_Done [shape=plain, fixedsize=false, style="", pos="26.2500,8.7778!", label="Фото\nперемещено", fontsize=12];
+  Host_Keep [pos="20.2083,8.2361!", width=0.5000, height=0.5000, shape=circle, penwidth=3.7, label=""];
+  Label_Host_Keep [shape=plain, fixedsize=false, style="", pos="21.3403,8.2500!", label="Фото оставлено\nв разделе", fontsize=12];
+  Tour_Start [pos="3.5417,5.6806!", width=0.5000, height=0.5000, shape=circle, fontsize=19, label="✉"];
+  Label_Tour_Start [shape=plain, fixedsize=false, style="", pos="3.5417,5.1528!", label="Получено\nновое фото", fontsize=12];
+  Tour_SaveImage [pos="5.3819,5.6806!", width=2.0139, height=0.9444, shape=box, style="rounded,filled", label="Сохранить фото\nв медиатеке"];
+  Tour_Classify [pos="8.3472,1.5000!", width=2.2500, height=0.9444, fillcolor="#DFEEFC", color="#155989", fontcolor="#155989", shape=box, style="rounded,filled", label="Оценить\nтип комнаты"];
+  Tour_MLFail [pos="9.4722,1.5000!", width=0.5000, height=0.5000, fillcolor="#FFF7ED", color="#99501D", fontcolor="#99501D", shape=circle, peripheries=2, fontsize=22, label="↯"];
+  Label_Tour_MLFail [shape=plain, fixedsize=false, style="", pos="10.5278,1.1667!", label="Сбой или\nтайм-аут ML", fontsize=12];
+  Tour_Decide [pos="10.3472,5.6806!", width=0.6944, height=0.6944, shape=diamond, fontsize=26, label="×"];
+  Label_Tour_Decide [shape=plain, fixedsize=false, style="", pos="10.3472,6.1597!", label="Назначить\nавтоматически?", fontsize=12];
+  Tour_AssignRoom [pos="12.3958,5.6806!", width=2.0139, height=0.9444, shape=box, style="rounded,filled", label="Назначить\nнайденную комнату"];
+  Tour_FallbackJoin [pos="11.3194,3.6806!", width=0.6944, height=0.6944, shape=diamond, fontsize=26, label="×"];
+  Tour_AssignOther [pos="12.9583,3.6806!", width=1.7500, height=0.9444, fillcolor="#FFF7ED", color="#99501D", fontcolor="#99501D", shape=box, style="rounded,filled", label="Поместить в\n«Другие фото»"];
+  Tour_Join [pos="14.2361,5.6806!", width=0.6944, height=0.6944, shape=diamond, fontsize=26, label="×"];
+  Tour_Save [pos="15.6667,5.6806!", width=1.5556, height=0.9444, shape=box, style="rounded,filled", label="Сохранить\nраздел и\nисход ML"];
+  Tour_Show [pos="17.5278,5.6806!", width=1.7778, height=0.9444, shape=box, style="rounded,filled", label="Показать\nразмещение"];
+  Tour_End [pos="19.3056,5.6806!", width=0.5000, height=0.5000, shape=circle, penwidth=3.7, label=""];
+  Label_Tour_End [shape=plain, fixedsize=false, style="", pos="19.3056,5.1528!", label="Фото доступно\nв фототуре", fontsize=12];
+  Tour_MoveStart [pos="20.6667,3.6806!", width=0.5000, height=0.5000, shape=circle, fontsize=19, label="✉"];
+  Label_Tour_MoveStart [shape=plain, fixedsize=false, style="", pos="20.6667,3.1667!", label="Получен\nперенос", fontsize=12];
+  Tour_SaveMove [pos="22.2986,3.6806!", width=2.0972, height=0.9444, fillcolor="#E7F3EC", color="#286444", fontcolor="#286444", shape=box, style="rounded,filled", label="Сохранить перенос\nи метку типа"];
+  Tour_ShowMove [pos="24.7222,3.6806!", width=1.7778, height=0.9444, shape=box, style="rounded,filled", label="Показать\nновый раздел"];
+  Tour_MoveEnd [pos="26.2500,3.6806!", width=0.5000, height=0.5000, shape=circle, penwidth=3.7, label=""];
+  Label_Tour_MoveEnd [shape=plain, fixedsize=false, style="", pos="26.2569,3.0972!", label="Перенос\nсохранён", fontsize=12];
+  Data_Tour [pos="17.5000,3.7639!", width=0.8333, height=0.7500, shape=cylinder, label=""];
+  Label_Data_Tour [shape=plain, fixedsize=false, style="", pos="17.4861,3.1944!", label="База фототура", fontsize=12];
+  Note_Policy [shape=plain, fixedsize=false, pos="12.5833,4.6806!", style="", fontsize=12, label=<<TABLE BORDER="1" SIDES="L" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD ALIGN="LEFT">p ≥ 0,85 и ровно одна комната<BR ALIGN="LEFT"/>предсказанного типа</TD></TR></TABLE>>];
+  Note_Feedback [shape=plain, fixedsize=false, pos="19.9931,2.7500!", style="", fontsize=12, label=<<TABLE BORDER="1" SIDES="L" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD ALIGN="LEFT">Задание обучения читает<BR ALIGN="LEFT"/>ручные метки при сборке выборки</TD></TR></TABLE>>];
+
+  // Точки поворота задают геометрию линий.
+  B5_1 [shape=point, width=0, height=0, style=invis, label="", pos="18.6111,8.2361!"];
+  B9_1 [shape=point, width=0, height=0, style=invis, label="", pos="6.7778,5.6806!"];
+  B9_2 [shape=point, width=0, height=0, style=invis, label="", pos="6.7778,1.5000!"];
+  B10_1 [shape=point, width=0, height=0, style=invis, label="", pos="8.2639,5.6806!"];
+  B12_1 [shape=point, width=0, height=0, style=invis, label="", pos="10.3472,3.6806!"];
+  B13_1 [shape=point, width=0, height=0, style=invis, label="", pos="11.3194,1.5000!"];
+  B15_1 [shape=point, width=0, height=0, style=invis, label="", pos="14.2361,3.6806!"];
+  B27_1 [shape=point, width=0, height=0, style=invis, label="", pos="15.6667,3.7500!"];
+  B28_1 [shape=point, width=0, height=0, style=invis, label="", pos="22.2917,2.4028!"];
+  B28_2 [shape=point, width=0, height=0, style=invis, label="", pos="16.8750,2.4028!"];
+  B28_3 [shape=point, width=0, height=0, style=invis, label="", pos="16.8750,3.5139!"];
+  B29_1 [shape=point, width=0, height=0, style=invis, label="", pos="10.8333,5.0417!"];
+  B30_1 [shape=point, width=0, height=0, style=invis, label="", pos="18.2639,3.6111!"];
+  B30_2 [shape=point, width=0, height=0, style=invis, label="", pos="18.2639,2.7222!"];
+
+  // Сплошная стрелка — последовательность. Штриховая — сообщение. Точечная — ассоциация.
+  Host_Start -> Host_Upload;
+  Host_Upload -> Host_Placed;
+  Host_Placed -> Host_Decide;
+  Host_Decide -> Host_Move;
+  Label_Flow_4 [shape=plain, fixedsize=false, style="", pos="19.2500,9.5139!", label="Да", fontsize=12];
+  Host_Decide -> B5_1 [arrowhead=none];
+  B5_1 -> Host_Keep;
+  Label_Flow_5 [shape=plain, fixedsize=false, style="", pos="19.2222,8.4167!", label="Нет", fontsize=12];
+  Host_Move -> Host_Moved;
+  Host_Moved -> Host_Done;
+  Tour_Start -> Tour_SaveImage;
+  Tour_SaveImage -> B9_1 [arrowhead=none];
+  B9_1 -> B9_2 [arrowhead=none];
+  B9_2 -> Tour_Classify;
+  Tour_Classify -> B10_1 [arrowhead=none];
+  B10_1 -> Tour_Decide;
+  Tour_Decide -> Tour_AssignRoom;
+  Label_Flow_11 [shape=plain, fixedsize=false, style="", pos="11.0417,5.9028!", label="Да", fontsize=12];
+  Tour_Decide -> B12_1 [arrowhead=none];
+  B12_1 -> Tour_FallbackJoin;
+  Label_Flow_12 [shape=plain, fixedsize=false, style="", pos="10.6389,4.6667!", label="Нет", fontsize=12];
+  Tour_MLFail -> B13_1 [arrowhead=none];
+  B13_1 -> Tour_FallbackJoin:s;
+  Tour_FallbackJoin -> Tour_AssignOther;
+  Tour_AssignOther -> B15_1 [arrowhead=none];
+  B15_1 -> Tour_Join:s;
+  Tour_AssignRoom -> Tour_Join;
+  Tour_Join -> Tour_Save;
+  Tour_Save -> Tour_Show;
+  Tour_Show -> Tour_End;
+  Tour_MoveStart -> Tour_SaveMove;
+  Tour_SaveMove -> Tour_ShowMove;
+  Tour_ShowMove -> Tour_MoveEnd;
+  Host_Upload -> Tour_Start [style=dashed, color="#5D7287", dir=both, arrowtail=odot, arrowhead=onormal];
+  Label_Flow_23 [shape=plain, fixedsize=false, style="", pos="4.2292,7.3611!", label="Новое фото", fontsize=12];
+  Tour_Show -> Host_Placed [style=dashed, color="#5D7287", dir=both, arrowtail=odot, arrowhead=onormal];
+  Label_Flow_24 [shape=plain, fixedsize=false, style="", pos="18.3264,7.3611!", label="Фото и раздел", fontsize=12];
+  Host_Move -> Tour_MoveStart [style=dashed, color="#5D7287", dir=both, arrowtail=odot, arrowhead=onormal];
+  Label_Flow_25 [shape=plain, fixedsize=false, style="", pos="21.7639,7.3611!", label="Выбранная комната", fontsize=12];
+  Tour_ShowMove -> Host_Moved [style=dashed, color="#5D7287", dir=both, arrowtail=odot, arrowhead=onormal];
+  Label_Flow_26 [shape=plain, fixedsize=false, style="", pos="25.8542,7.3611!", label="Фото и новый раздел", fontsize=12];
+  Tour_Save -> B27_1 [style=dotted, color="#5D7287", arrowhead=none];
+  B27_1 -> Data_Tour [style=dotted, color="#5D7287", arrowhead=vee];
+  Tour_SaveMove -> B28_1 [style=dotted, color="#5D7287", arrowhead=none];
+  B28_1 -> B28_2 [style=dotted, color="#5D7287", arrowhead=none];
+  B28_2 -> B28_3 [style=dotted, color="#5D7287", arrowhead=none];
+  B28_3 -> Data_Tour [style=dotted, color="#5D7287", arrowhead=vee];
+  Tour_Decide -> B29_1 [style=dotted, color="#5D7287", arrowhead=none];
+  B29_1 -> Note_Policy:w [style=dotted, color="#5D7287", arrowhead=none];
+  Data_Tour -> B30_1 [style=dotted, color="#5D7287", arrowhead=none];
+  B30_1 -> B30_2 [style=dotted, color="#5D7287", arrowhead=none];
+  B30_2 -> Note_Feedback:w [style=dotted, color="#5D7287", arrowhead=none];
+}
+@enddot
