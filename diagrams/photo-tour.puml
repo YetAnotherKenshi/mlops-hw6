@@ -5,7 +5,7 @@ digraph PhotoTour {
   edge [fontname="Arial", fontsize=12, color="#344D62", penwidth=1.45, arrowsize=0.7];
 
   // Пулы и дорожки. Координаты закреплены, чтобы сохранить положение сообщений и события на границе задачи.
-  Title [shape=plain, fixedsize=false, style="", pos="6.0972,10.7222!", label="Airbnb · Добавление одного фото в существующий фототур", fontsize=24, fontname="Arial", fontcolor="#193754"];
+  Title [shape=plain, fixedsize=false, style="", pos="6.0972,10.7222!", label="Airbnb - Добавление одного фото в существующий фототур", fontsize=24, fontname="Arial", fontcolor="#193754"];
   Pool_Host [shape=box, label="", pos="13.7847,8.9444!", width=26.4583, height=2.5556, fillcolor="#F4F8FB", color="#71869A"];
   Label_Pool_Host [shape=plain, fixedsize=false, style="", pos="2.0278,10.0278!", label="Хозяин объявления", fontname="Arial", fontsize=13];
   Pool_Tour [shape=box, label="", pos="13.7847,3.6806!", width=26.4583, height=6.2500, fillcolor="#E8F1F8", color="#71869A"];

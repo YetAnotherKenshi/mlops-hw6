@@ -1,5 +1,5 @@
 ---
-title: "C4 · Компоненты — ML-сервис классификации"
+title: "C4 - Компоненты — ML-сервис классификации"
 config:
   theme: base
   htmlLabels: false
@@ -18,24 +18,24 @@ config:
     rankSpacing: 76
 ---
 flowchart TB
-    subgraph ml["ML-сервис классификации · Python/ONNX Runtime"]
+    subgraph ml["ML-сервис классификации - Python/ONNX Runtime"]
         api["`**API классификации**
-[Компонент · FastAPI]
+[Компонент - FastAPI]
 Принимает photo_id от Сервиса фототура
 Возвращает тип, p и версию или ошибку`"]:::component
         version["`**Загрузчик версии**
-[Компонент · Python + S3 API]
+[Компонент - Python + S3 API]
 Читает production из Реестра моделей
 и держит готовый пакет в памяти`"]:::component
         prep["`**Подготовка входа**
-[Компонент · Pillow/NumPy]
+[Компонент - Pillow/NumPy]
 Читает снимок из Медиатеки объявлений Airbnb
 Изменяет размер и нормализует RGB`"]:::component
         infer["`**Вычислитель модели**
-[Компонент · ONNX Runtime]
+[Компонент - ONNX Runtime]
 Выполняет прямой проход ViT`"]:::focus
         score["`**Калибровка ответа**
-[Компонент · NumPy]
+[Компонент - NumPy]
 Считает скорректированные вероятности
 и выбирает тип с максимальным p`"]:::component
     end
